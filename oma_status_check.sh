@@ -2,8 +2,9 @@
 #
 # oma_status_check.sh - report OMA pipeline progress for every organism run in OMA_v2
 #
-# Usage:  ./oma_status_check.sh [-n] [-p] [-w] [-c] [OMA_v2 root dir]   (default: OMA_V2 from oma.conf)
+# Usage:  ./oma_status_check.sh [-n] [-f] [-p] [-w] [-c] [OMA_v2 root dir]   (default: OMA_V2 from oma.conf)
 #           -n  skip oma-status (slurm logs only, faster)
+#           -f  ignore the <step>_done.txt markers and check every step again (markers are kept)
 #           -p  only show runs in progress (jobs in the queue)
 #           -w  only show runs waiting (not complete, nothing queued - a step needs launching)
 #           -c  only show complete runs
@@ -27,6 +28,13 @@
 #   template  "OMA template:" line of README.exportedAllAll (or its genome list); not $DEFAULT_TEMPLATE = legacy
 #   COMPLETE = Output and mapGO both have results
 #
+# Done markers: the first time a step is judged done, part1_done.txt / part2_done.txt / part3_done.txt /
+# mapGO_done.txt is written in the run dir (date, job ids, evidence). Later checks trust the marker
+# instead of grepping logs and running oma-status (~1.6 s per run), unless a slurm log of that step is
+# newer than the marker (the step was submitted again) or -f is given. Part 2 is also taken as done
+# when part 3 has written Output/ (part 3 finishes any remaining all-vs-all chunks before it writes
+# anything), so oma-status runs only for runs still before or in part 2.
+#
 # Jobs currently in squeue are matched to run dirs by their working directory.
 # Slurm job ids come from the log file names (latest job last). Every line of a run's block
 # starts with its organism prefix, so e.g.  ./oma_status_check.sh | grep ACRMIL  shows one run.
@@ -38,17 +46,19 @@ OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
 RUN_OMA_STATUS=1
+USE_MARKERS=1
 # OMA_BIN and DEFAULT_TEMPLATE come from oma.conf; runs made from any other template are flagged "legacy"
 
 SHOW=""        # states to show: any of "progress waiting complete"; empty = all
 
-while getopts "npwc" opt; do
+while getopts "nfpwc" opt; do
     case $opt in
         n) RUN_OMA_STATUS=0 ;;
+        f) USE_MARKERS=0 ;;
         p) SHOW+=" progress" ;;
         w) SHOW+=" waiting" ;;
         c) SHOW+=" complete" ;;
-        *) sed -n '5,10s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
+        *) sed -n '5,11s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
     esac
 done
 shift $((OPTIND - 1))
@@ -132,6 +142,28 @@ run_template() {
     else
         sed -n 's/^  - \([A-Z0-9]*\):.*/\1/p' "$readme" | sort | paste -sd_ -
     fi
+}
+
+# marker_valid STEP LOGS... -- true when $run/STEP_done.txt exists, markers are in use, and no
+# given log is newer than it (a newer log = the step was submitted again: judge it afresh)
+marker_valid() {
+    local marker=$run/$1_done.txt log; shift
+    [ $USE_MARKERS -eq 1 ] && [ -e "$marker" ] || return 1
+    for log in "$@"; do
+        [ "$log" -nt "$marker" ] && return 1
+    done
+    return 0
+}
+
+# mark_done STEP JOBS EVIDENCE -- write $run/STEP_done.txt once (never overwritten)
+mark_done() {
+    local marker=$run/$1_done.txt
+    [ -e "$marker" ] && return
+    printf 'done: judged by oma_status_check.sh on %s
+jobs: %s
+evidence: %s
+' \
+        "$(date '+%Y-%m-%d %H:%M')" "$2" "$3" > "$marker" 2>/dev/null
 }
 
 jobs_label() {
@@ -220,11 +252,14 @@ while IFS= read -r run; do
     p1_failed=0
     if [ $local_run -eq 0 ]; then
         p1="-"; p1_ok=0
+    elif marker_valid part1 "${p1_logs[@]}"; then
+        p1="${GRN}done${RST}"; p1_ok=1
     elif [ ${#p1_logs[@]} -gt 0 ]; then
         # judge by the newest oma1 log
         p1log=$(ls -t "${p1_logs[@]}" | head -1)
         if grep -qs "Database conversion successfully finished" "$p1log"; then
             p1="${GRN}done${RST}"; p1_ok=1
+            mark_done part1 "$p1_jobs" "slurm/$(basename "$p1log"): Database conversion successfully finished"
         elif [[ $running != *oma1* ]] && grep -qs "^Error" "$p1log"; then
             p1="${RED}FAILED${RST}"; p1_ok=0; p1_failed=1
         else
@@ -240,6 +275,7 @@ while IFS= read -r run; do
     p3_ok=0; p3_failed=0; p3_early=0
     if [ -s "$run/Output/HierarchicalGroups.orthoxml" ] || [ -s "$run/Output/OrthologousGroups.txt" ]; then
         p3_ok=1; p3="${GRN}done${RST}"
+        [ $local_run -eq 1 ] && mark_done part3 "$p3_jobs" "Output/ has results"
     elif [ ${#p3_logs[@]} -gt 0 ]; then
         latest=${p3_logs[0]}
         if [[ $running != *oma3* ]] && ! grep -qs "Done!!" "$latest" && grep -qs "^Error" "$latest"; then
@@ -262,6 +298,7 @@ while IFS= read -r run; do
         go_ok=1
     fi
     [ $go_ok -eq 1 ] && go="${GRN}done${RST}" || go="${RED}no${RST}"
+    [ $go_ok -eq 1 ] && [ $is_reference_run -eq 0 ] && mark_done mapGO "" "mapGO/${prefix:-*}.GO.tsv is non-empty"
     # the reference run only needs mapGO/go.tsv (GO names), for gene sets that are a reference genome
     if [ $is_reference_run -eq 1 ]; then
         if [ -s "$run/mapGO/go.tsv" ]; then
@@ -279,11 +316,17 @@ while IFS= read -r run; do
     [ -n "$SHOW" ] && [[ $SHOW != *$state* ]] && continue
 
     # ---- part 2
-    p2_ok=0; pct=""; started=""
-    if logs_have "all jobs successfully finished" "${p2_logs[@]}"; then
-        p2_ok=1
+    p2_ok=0; pct=""; started=""; p2_evidence=""
+    if [ $local_run -eq 1 ] && [ $is_reference_run -eq 0 ]; then
+        if [ $p3_ok -eq 1 ]; then
+            p2_ok=1; p2_evidence="part 3 wrote Output/ (it finishes any remaining all-vs-all chunks first)"
+        elif [[ $running != *oma2* ]] && marker_valid part2 "${p2_logs[@]}"; then
+            p2_ok=1
+        elif logs_have "all jobs successfully finished" "${p2_logs[@]}"; then
+            p2_ok=1; p2_evidence="an slurm/oma.*.out says all jobs successfully finished"
+        fi
     fi
-    if [ $RUN_OMA_STATUS -eq 1 ] && [ -d "$run/Cache/DB" ] && [ -d "$run/DB" ]; then
+    if [ $p2_ok -eq 0 ] && [ $RUN_OMA_STATUS -eq 1 ] && [ -d "$run/Cache/DB" ] && [ -d "$run/DB" ]; then
         status_out=$(cd "$run" && timeout 300 "$OMA_BIN/oma-status" -i . 2>/dev/null)
         pct=$(echo "$status_out" | sed -n 's/^Nr chunks finished: [0-9]* (\(.*\))$/\1/p')
         # per genome pair: Genome1 Genome2 Exported Expected Finished Started Fraction. The summary
@@ -293,7 +336,7 @@ while IFS= read -r run; do
                                                       END { if (n) print missing " chunk(s) in " pairs }')
         n_pairs=$(echo "$status_out" | awk -F'\t' 'NF >= 7 && $4 ~ /^[0-9]+$/' | wc -l)
         if [ "$n_pairs" -gt 0 ] && [ -z "$unfinished" ] && [[ $running != *oma2* ]]; then
-            p2_ok=1
+            p2_ok=1; p2_evidence="oma-status -i: all $n_pairs genome pairs finished"
         elif [ -n "$unfinished" ]; then
             pct="${pct:+$pct shown, but }$unfinished not finished"
         fi
@@ -304,6 +347,7 @@ while IFS= read -r run; do
         p2="- (not needed: all-against-all precomputed in the template)"
     elif [ $p2_ok -eq 1 ]; then
         p2="${GRN}done${RST}"
+        [ -n "$p2_evidence" ] && mark_done part2 "$p2_jobs" "$p2_evidence"
     elif [ ${#p2_logs[@]} -gt 0 ] || [[ $running == *oma2* ]]; then
         p2="${YEL}${pct:-started}${RST}"
     elif [ -n "$pct" ] && [ "$pct" != "0.00%" ]; then
