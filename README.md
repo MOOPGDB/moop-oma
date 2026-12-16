@@ -15,6 +15,7 @@ moop-pipeline builds each gene set (`organism.sqlite` and its files) and ships i
 |---|---|---|---|
 | **moop-oma** (this repo) | **—** | **✓ names (human orthologs) and GO terms** | **before the gene set is built** |
 | moop-rosettastone | ✓ gene sets, names, organism.sqlite (MOOP mode) | ✓ crosswalk.sqlite, shipped by copy2moop | after all of an organism's gene sets are built |
+| moop-orthofinder | ✓ organism.sqlite and protein.aa.fa of the clade's gene sets | ✓ homologs.sqlite per clade, shipped by copy2moop | after the clade's gene sets are built |
 | moop-expression | ✓ the built gene set | ✓ expression bundles, shipped by copy2moop | after the gene set is built |
 | moop-orgdb | ✓ features.tsv and the GO files | — (not shipped) | after the gene set is built |
 
