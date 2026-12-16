@@ -35,7 +35,7 @@ source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CO
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
 [ -n "${OMA_ARCHIVE:-}" ] || { echo "ERROR: OMA_ARCHIVE not set in $OMA_CONF" >&2; exit 1; }
-MOOP_OMA_VERSION=$(git -C "$HERE" describe --always --dirty 2>/dev/null || echo unknown)
+MOOP_OMA_VERSION=$(git -C "$HERE" describe --tags --always --dirty 2>/dev/null || echo unknown)
 FASTA_DIRS=(HOGFasta OrthologousGroupsFasta)
 
 usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
