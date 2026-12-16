@@ -1,7 +1,7 @@
 # Running OMA on a new species
 
 Step by step, from a datastore gene set to GO mapping, using the default 10-species template.
-For why the reference species and species trees were chosen, see [`README.md`](README.md).
+For why the reference species and species trees were chosen, see [`METHODS.md`](METHODS.md).
 
 **The quick way:** `setup_oma_runs.sh` does steps 1-3 for one gene set or a list, and
 `submit_oma_runs.sh` submits parts 1-3 chained (step 4); run either without arguments for usage.
@@ -9,7 +9,7 @@ The steps below are what they do.
 
 Paths below:
 
-- `SCRIPTS`  = this folder, `config/oma/` in the moop repo. Its scripts read their paths from
+- `SCRIPTS`  = this repository (moop-oma). Its scripts read their paths from
   `oma.conf` here (not in git; copy `oma.conf.example`), or from the file named by `$OMA_CONF`.
 - `OMA_v2`   = `/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/OMA_v2` (the run folders; `OMA_V2` in oma.conf)
 - `GENOMES`  = `/n/sci/SCI-004223-SBGENOMES/genomes/v2` (the datastore)
@@ -20,7 +20,7 @@ Paths below:
 
 Example throughout: *Congeria kusceri*, genome `GCA_027627225.1`, gene set `COKUS1KC`, PREFIX `CONKUS`.
 
-**Before you start**, check that the gene set can use this template (see README §3):
+**Before you start**, check that the gene set can use this template (see METHODS.md §3):
 - the organism is an animal (plants and bacteria have no species tree here);
 - the datastore gene set directory has `protein.aa.fa`, `protein2gene.txt` and `metadata.yaml` with `ncbi-taxon-id`.
 
@@ -44,6 +44,9 @@ cp -r $TEMPLATE/* $OMA_v2/Congeria_kusceri/GCA_027627225.1/COKUS1KC/
 cd $OMA_v2/Congeria_kusceri/GCA_027627225.1/COKUS1KC
 mkdir -p slurm
 ```
+
+Then copy this repo's `run/` files over the template's (`setup_oma_runs.sh` does this): `oma-part1/2/3` scripts,
+`parameters.drw` and `mapGO/`, with `@OMA_BIN@` replaced by `OMA_BIN`.
 
 The template contains the 10 reference genomes in `DB/` and their all-against-all in `Cache/`,
 so only the comparisons involving the new species are computed. `slurm/` is needed for the job
@@ -79,7 +82,7 @@ proteins reported as removed. Check that the lineage is right for the organism.
 To force a lineage, e.g. when the taxonomy lookup is wrong or the organism has no taxon ID, give it
 as a second argument: `make_oma_db_files.pl CONKUS mollusc`. The lineage names are the first
 column of `OMA_TEMPLATE_RUNS/species_trees.tsv`. Primate and rodent targets need a custom tree
-(README §2).
+(METHODS.md §2).
 
 The script stops without writing anything if:
 - it is not run from an `<organism>/<genome>/<geneset>` directory under `OMA_v2` that has `DB/` and `parameters.drw`;
@@ -124,7 +127,7 @@ Logs: `slurm/oma.<task>.<jobid>.out` and `.error`.
   characters` mean the genome cache is being rebuilt by many processes at once (see step 3).
 
 Part 2 is done when an `.out` file says `all jobs successfully finished`, or when **every line** of
-`/home/smr/src/OMA/OMA.2.7.0/bin/oma-status -i .` shows finished chunks = expected chunks (0
+`$OMA_BIN/oma-status -i .` shows finished chunks = expected chunks (0
 started) **and** no part 2 array task is still in `squeue`.
 
 > **Do not trust the summary percentage.** `oma-status` rounds it: with 95,844 of 95,845 chunks
@@ -136,7 +139,7 @@ started) **and** no part 2 array task is still in `squeue`.
 If part 2 crashes or is cancelled, remove its unfinished chunks before resubmitting. Finished
 chunks are kept:
 ```bash
-/home/smr/src/OMA/OMA.2.7.0/bin/oma-cleanup --noinput .
+$OMA_BIN/oma-cleanup --noinput .
 ```
 
 ## 6. Part 3: orthology inference and HOGs (1 CPU, 100 GB)

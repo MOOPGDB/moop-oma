@@ -44,6 +44,20 @@ else
   usage
 fi
 
+[ -x "${OMA_BIN:-}/oma" ] || { echo "ERROR: OMA_BIN in $OMA_CONF has no 'oma' program ('${OMA_BIN:-}')" >&2; exit 1; }
+
+## Copy run/ (part 1-3 scripts, parameters.drw, mapGO/) into a run dir, filling in the OMA
+## program (@OMA_BIN@).
+install_run_files() {
+  local run=$1 f rel
+  while IFS= read -r f; do
+    rel=${f#"$HERE"/run/}
+    mkdir -p "$run/$(dirname "$rel")" || return 1
+    sed -e "s#@OMA_BIN@#$OMA_BIN#g" "$f" > "$run/$rel" || return 1
+    chmod --reference="$f" "$run/$rel" || return 1
+  done < <(find "$HERE/run" -type f)
+}
+
 SUBMIT=()
 setup_one() {
   local geneset=$1 prefix=${2:-} lineage=${3:-}
@@ -75,6 +89,9 @@ setup_one() {
   echo "$(date '+%H:%M') $geneset ($prefix): copying the template"
   mkdir -p "$run" && cp -r "$TEMPLATE"/* "$run/" && mkdir -p "$run/slurm" \
     || { echo "  COPY FAILED"; return; }
+  ## the run scripts, parameters.drw and mapGO come from this repo (run/), not the template:
+  ## the template holds the OMA download + reference genomes; our edits are versioned here
+  install_run_files "$run" || { echo "  COPY OF run/ FILES FAILED"; return; }
 
   ( cd "$run" && OMA_CONF=$OMA_CONF perl "$HERE/make_oma_db_files.pl" "$prefix" $lineage > make_oma_db_files.log 2>&1 )
   local rc=$?

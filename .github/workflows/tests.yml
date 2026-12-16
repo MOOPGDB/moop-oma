@@ -1,0 +1,13 @@
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Perl syntax
+        run: for f in *.pl run/mapGO/*.pl; do perl -c "$f"; done
+      - name: Shell syntax
+        run: for f in *.sh run/*.sh run/mapGO/*.sh; do bash -n "$f"; done

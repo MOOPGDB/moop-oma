@@ -2,7 +2,7 @@
 
 2026-09-30. Shared version: https://claude.ai/code/artifact/4c16fd27-213f-4b07-9f83-4e98fe83ec71
 
-See also `README.md` (reference set and species trees) and `HOWTO_NEW_SPECIES.md` (running a new organism).
+See also `METHODS.md` (reference set and species trees) and `HOWTO_NEW_SPECIES.md` (running a new organism).
 
 ## Summary
 

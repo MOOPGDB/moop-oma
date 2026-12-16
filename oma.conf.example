@@ -13,3 +13,6 @@ GENOMES=/path/to/genomes/v2
 TAXONOMY_DIR=/path/to/ncbi_taxonomy
 # OMA standalone's bin folder (oma-status)
 OMA_BIN=/path/to/OMA.2.7.0/bin
+# moop-pipeline's build_and_load_db folder (make_oma_db_files.pl uses its
+# analysis_parsers/find_reference_genome.pl)
+MOOP_PIPELINE=/path/to/moop-pipeline/build_and_load_db
