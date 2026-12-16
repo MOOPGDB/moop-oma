@@ -45,7 +45,7 @@ use FindBin qw($RealBin);
 # warning only.
 
 # Paths come from the settings file (-c/--conf FILE, else ./oma.conf): OMA_V2, OMA_TEMPLATES, GENOMES, TAXONOMY_DIR,
-# MOOP_PIPELINE (the moop-pipeline build_and_load_db folder, for find_reference_genome.pl).
+# MOOP_PIPELINE (the top of a moop-pipeline clone; find_reference_genome.pl is in its analysis_parsers/).
 my %conf = read_oma_conf(conf_from_args());
 my $DATASTORE     = $conf{GENOMES};
 my $TAXONOMY_DIR  = $conf{TAXONOMY_DIR};

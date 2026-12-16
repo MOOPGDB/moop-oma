@@ -91,7 +91,7 @@ Closest-species DIAMOND, RBH   --->   Closest gene, other sp. (hits, when OMA gi
 
 The new closest-species searches feed the other-species closest gene; they reach the gene name only through `use_for_names`.
 
-**Scripts** (moop-pipeline `config/build_and_load_db/scripts/`, commit 80fa3c9c on `naming-v2`). Both take the same arguments and run by hand or under `sbatch`:
+**Scripts** (now `scripts/` in moop-pipeline; written in srobb1/moop `config/build_and_load_db/scripts/`, commit 80fa3c9c on `naming-v2`). Both take the same arguments and run by hand or under `sbatch`:
 
 ```
 bash closest_species_diamond.sh GENESET_PROTEINS.fa PARTNER_PROTEINS.fa OUT_DIR LABEL [THREADS]
