@@ -4,7 +4,7 @@
 # (make_oma_db_files.pl writes REFERENCE_GENOME.txt for them, e.g. Nematostella RefSeq = NEMVE,
 # Drosophila FlyBase = DROME) take their orthologs from this run instead of a run of their own.
 #
-#   bash make_reference_run.sh [TEMPLATE_DIR]      (default: $OMA_TEMPLATES/$DEFAULT_TEMPLATE, from oma.conf)
+#   bash make_reference_run.sh [-c oma.conf] [TEMPLATE_DIR]   (default: $OMA_TEMPLATES/$DEFAULT_TEMPLATE)
 #   cd TEMPLATE_DIR/reference_run && sbatch oma-part1.sh     # then, when it has finished:
 #   sbatch oma-part3.sh
 #
@@ -14,8 +14,8 @@
 set -euo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
-[ -r "$OMA_CONF" ] || { echo "ERROR: no settings file $OMA_CONF (copy oma.conf.example to oma.conf)" >&2; exit 1; }
+# settings: -c/--conf FILE, else ./oma.conf (lib/conf.sh)
+source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CONF=$CONF
 # shellcheck disable=SC1090
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}

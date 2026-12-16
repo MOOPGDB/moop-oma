@@ -154,7 +154,7 @@ walks up the NCBI taxonomy (`/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/moop/ncbi_t
 ## 4. Files
 
 The scripts and these notes live in the moop-oma repository. They read their paths from
-`oma.conf` next to them (not in git; copy `oma.conf.example`). The data stays where it was: the run
+`oma.conf` in the working folder (`-c FILE`, else `./oma.conf`; copy `oma.conf.example`). The data stays where it was: the run
 folders under `OMA_v2/`, and the templates, reference runs and setup/submit logs under
 `OMA_v2/OMA_TEMPLATE_RUNS/` (`OMA_TEMPLATES` in oma.conf).
 

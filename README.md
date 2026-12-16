@@ -18,9 +18,14 @@ useful on their own.
 
 ## Set up
 
+Settings live in your working folder (the folder that holds the run folders), not in this repo:
+
 ```bash
-cp oma.conf.example oma.conf     # fill in the paths
+cd /path/to/OMA_v2
+cp /path/to/moop-oma/oma.conf.example oma.conf     # fill in the paths
 ```
+
+Every script takes `-c FILE` (or `--conf FILE`); without it, it reads `./oma.conf` from the folder you run it in.
 
 ## Run a gene set
 
@@ -45,6 +50,10 @@ bash submit_archive_oma_runs.sh --all     # Slurm array; or: bash archive_oma_ru
 Copies each finished run to `OMA_ARCHIVE` (oma.conf): `Output/` (the two per-group FASTA folders packed as `.tar.gz`),
 `DB/`, `parameters.drw`, `README.exportedAllAll`, `REFERENCE_GENOME.txt`, `mapGO/` GO files, the job scripts and logs,
 and a `README.md` (source folder, OMA version, template, species tree, dates, job ids). The run folder is not changed.
+
+After the MOOP pipeline reads OMA from `OMA_ARCHIVE`, set `PIPELINE_READS_OMA_ARCHIVE=yes` in oma.conf, and
+`archive_oma_runs.sh --retire --all` moves each copied run folder to `OMA_V2/archived/<organism>/<genome>/<geneset>`.
+`oma_status_check.sh` lists those as ARCHIVED; `setup_oma_runs.sh` will not set them up again.
 
 Step by step: `HOWTO_NEW_SPECIES.md`. Reference set and species trees: `METHODS.md`.
 How OMA output becomes gene names: `OMA_SET_AND_NAMING.md`.

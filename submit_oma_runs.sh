@@ -2,17 +2,17 @@
 # Submits OMA runs set up by setup_oma_runs.sh: part 1, then part 2 (afterok part 1), then part 3
 # (afterok part 2), per run. Takes the same list file (or paths on the command line).
 #
-#   bash submit_oma_runs.sh -f LIST
-#   bash submit_oma_runs.sh <organism>/<genome>/<geneset> [...]
+#   bash submit_oma_runs.sh [-c oma.conf] -f LIST
+#   bash submit_oma_runs.sh [-c oma.conf] <organism>/<genome>/<geneset> [...]
 #
 # A run is skipped when it is not set up (no DB/*.fa beside parameters.drw), when parameters.drw still
 # has no species tree, or when it was submitted before (slurm/submitted.txt, written here, or any
-# slurm/oma1-* log). Output also goes to $OMA_TEMPLATES/submit_oma_runs.<date>.log. Paths: oma.conf.
+# slurm/oma1-* log). Output also goes to $OMA_TEMPLATES/submit_oma_runs.<date>.log. Paths: -c FILE or ./oma.conf.
 set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
-[ -r "$OMA_CONF" ] || { echo "ERROR: no settings file $OMA_CONF (copy oma.conf.example to oma.conf)" >&2; exit 1; }
+# settings: -c/--conf FILE, else ./oma.conf (lib/conf.sh)
+source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CONF=$CONF
 # shellcheck disable=SC1090
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}

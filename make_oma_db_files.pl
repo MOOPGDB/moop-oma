@@ -9,7 +9,7 @@ use FindBin qw($RealBin);
 # and set the fixed species tree in parameters.drw.
 #
 #   cd OMA_v2/<organism>/<genome>/<geneset>      (the OMA run dir, made from a template)
-#   make_oma_db_files.pl PREFIX [LINEAGE]
+#   make_oma_db_files.pl -c <OMA_v2>/oma.conf PREFIX [LINEAGE]
 #
 # Species tree: the target's lineage is found from ncbi-taxon-id in the datastore metadata.yaml,
 # walked up the NCBI taxonomy in $TAXONOMY_DIR to the most specific lineage row in
@@ -44,15 +44,32 @@ use FindBin qw($RealBin);
 # template's reference run instead. 10-50% identical (same species, other annotation) is a
 # warning only.
 
-# Paths come from oma.conf next to this script (or $OMA_CONF): OMA_V2, OMA_TEMPLATES, GENOMES, TAXONOMY_DIR,
+# Paths come from the settings file (-c/--conf FILE, else ./oma.conf): OMA_V2, OMA_TEMPLATES, GENOMES, TAXONOMY_DIR,
 # MOOP_PIPELINE (the moop-pipeline build_and_load_db folder, for find_reference_genome.pl).
-my %conf = read_oma_conf($ENV{OMA_CONF} // "$RealBin/oma.conf");
+my %conf = read_oma_conf(conf_from_args());
 my $DATASTORE     = $conf{GENOMES};
 my $TAXONOMY_DIR  = $conf{TAXONOMY_DIR};
 my $SPECIES_TREES = "$RealBin/species_trees.tsv";
 # the reference-genome check lives in moop-pipeline (the pipeline makes the same check)
 my $FIND_REFERENCE = "$conf{MOOP_PIPELINE}/analysis_parsers/find_reference_genome.pl";
 die "cannot find $FIND_REFERENCE\n" unless -e $FIND_REFERENCE;
+
+# -c FILE / --conf FILE / --conf=FILE anywhere in @ARGV (removed from it), else ./oma.conf
+sub conf_from_args {
+  my ($conf, @rest);
+  while (@ARGV) {
+    my $arg = shift @ARGV;
+    if ($arg eq '-c' or $arg eq '--conf') { $conf = shift @ARGV // die "$arg needs a file name\n" }
+    elsif ($arg =~ /^--conf=(.+)$/)       { $conf = $1 }
+    else                                  { push @rest, $arg }
+  }
+  @ARGV = @rest;
+  $conf //= './oma.conf';
+  die "no settings file: give -c FILE, or run from the folder that has oma.conf\n" unless -r $conf;
+  $conf = abs_path($conf);
+  print STDERR "config: $conf\n";
+  return $conf;
+}
 
 # oma.conf is bash: let bash read it, and print the settings this script uses
 sub read_oma_conf {
@@ -74,7 +91,7 @@ sub read_oma_conf {
   return %settings;
 }
 
-my $usage = "usage: cd OMA_v2/<organism>/<genome>/<geneset> && $0 PREFIX [LINEAGE]\n";
+my $usage = "usage: cd OMA_v2/<organism>/<genome>/<geneset> && $0 -c <OMA_v2>/oma.conf PREFIX [LINEAGE]\n";
 my $prefix = shift or die $usage;
 my $lineage_override = shift;
 die $usage if @ARGV;

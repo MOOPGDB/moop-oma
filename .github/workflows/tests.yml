@@ -10,4 +10,6 @@ jobs:
       - name: Perl syntax
         run: for f in *.pl run/mapGO/*.pl; do perl -c "$f"; done
       - name: Shell syntax
-        run: for f in *.sh run/*.sh run/mapGO/*.sh; do bash -n "$f"; done
+        run: for f in *.sh lib/*.sh tests/*.sh run/*.sh run/mapGO/*.sh; do bash -n "$f"; done
+      - name: Settings lookup (lib/conf.sh)
+        run: bash tests/conf_test.sh

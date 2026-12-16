@@ -1,5 +1,5 @@
-# OMA settings (bash syntax). Copy to oma.conf next to the scripts (git-ignored) and edit,
-# or point OMA_CONF at another file. Read by every script in this folder.
+# OMA settings (bash syntax). Copy to oma.conf in your working folder (e.g. the OMA_v2 folder) and edit.
+# Every script takes -c FILE / --conf FILE; without it, it reads ./oma.conf from the folder you run it in.
 
 # Run folders: OMA_V2/<organism>/<genome>/<geneset> (they mirror the genome datastore)
 OMA_V2=/path/to/OMA_v2
@@ -18,3 +18,6 @@ OMA_BIN=/path/to/OMA.2.7.0/bin
 MOOP_PIPELINE=/path/to/moop-pipeline/build_and_load_db
 # Final location of finished runs (archive_oma_runs.sh): <organism>/<genome>/<geneset>/
 OMA_ARCHIVE=/path/to/moop/annotations/oma
+# Set to yes ONLY once the MOOP pipeline reads OMA from OMA_ARCHIVE; archive_oma_runs.sh --retire
+# then moves copied run folders to OMA_V2/archived/
+PIPELINE_READS_OMA_ARCHIVE=no

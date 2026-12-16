@@ -2,15 +2,17 @@
 #
 # oma_status_check.sh - report OMA pipeline progress for every organism run in OMA_v2
 #
-# Usage:  ./oma_status_check.sh [-n] [-f] [-p] [-w] [-c] [OMA_v2 root dir]   (default: OMA_V2 from oma.conf)
+# Usage:  ./oma_status_check.sh [-c oma.conf] [-n] [-f] [-p] [-w] [-d] [OMA_v2 root dir]   (default: OMA_V2)
 #           -n  skip oma-status (slurm logs only, faster)
 #           -f  ignore the <step>_done.txt markers and check every step again (markers are kept)
 #           -p  only show runs in progress (jobs in the queue)
 #           -w  only show runs waiting (not complete, nothing queued - a step needs launching)
-#           -c  only show complete runs
-#         -p/-w/-c can be combined (e.g. -pw); with none of them all runs are shown
+#           -d  only show done (complete) runs
+#         -p/-w/-d can be combined (e.g. -pw); with none of them all runs are shown
 #
 # A run dir is any <Organism>/<Assembly>/<Annotation> dir containing parameters.drw, Output or mapGO.
+# Runs moved to <OMA_v2>/archived/ by archive_oma_runs.sh --retire are listed as ARCHIVED (with -d or no filter);
+# their kept copy is in OMA_ARCHIVE (oma.conf).
 #
 # How each step is judged:
 #   part1  slurm/oma1-*.log says "Database conversion successfully finished"; an Error in the log = FAILED
@@ -40,8 +42,8 @@
 # starts with its organism prefix, so e.g.  ./oma_status_check.sh | grep ACRMIL  shows one run.
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
-[ -r "$OMA_CONF" ] || { echo "ERROR: no settings file $OMA_CONF (copy oma.conf.example to oma.conf)" >&2; exit 1; }
+# settings: -c/--conf FILE, else ./oma.conf (lib/conf.sh)
+source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CONF=$CONF
 # shellcheck disable=SC1090
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
@@ -51,13 +53,13 @@ USE_MARKERS=1
 
 SHOW=""        # states to show: any of "progress waiting complete"; empty = all
 
-while getopts "nfpwc" opt; do
+while getopts "nfpwd" opt; do
     case $opt in
         n) RUN_OMA_STATUS=0 ;;
         f) USE_MARKERS=0 ;;
         p) SHOW+=" progress" ;;
         w) SHOW+=" waiting" ;;
-        c) SHOW+=" complete" ;;
+        d) SHOW+=" complete" ;;
         *) sed -n '5,11s/^# \{0,1\}//p' "$0" >&2; exit 1 ;;
     esac
 done
@@ -422,7 +424,7 @@ while IFS= read -r run; do
     echo
 
 done < <( { find "$ROOT" -mindepth 1 -maxdepth 4 \
-                \( -name "$TEMPLATE_NAME" -o -name ToyExample \) -prune -o \
+                \( -name "$TEMPLATE_NAME" -o -name ToyExample -o -path "$ROOT/archived" \) -prune -o \
                 \( -name parameters.drw -o -name Output -o -name mapGO -o -name REFERENCE_GENOME.txt \) -printf '%h\n'
               # each template's reference run
               for reference_run in "$TEMPLATE_DIR"/*/reference_run; do
@@ -433,10 +435,26 @@ done < <( { find "$ROOT" -mindepth 1 -maxdepth 4 \
 [ -z "$SHOW" ] && for org in "$ROOT"/*/; do
     org=${org%/}
     [ "$(basename "$org")" = "$TEMPLATE_NAME" ] && continue
+    [ "$(basename "$org")" = archived ] && continue
+    [ -d "$ROOT/archived/$(basename "$org")" ] && continue
     if [ -z "$(find "$org" -maxdepth 3 \( -name parameters.drw -o -name Output -o -name mapGO -o -name REFERENCE_GENOME.txt \) -print -quit)" ]; then
         printf "%-8s ${BLD}%s${RST}  => ${RED}no OMA run directory found${RST}\n\n" "NONE" "${org#$ROOT/}"
     fi
 done
+
+# runs retired by archive_oma_runs.sh --retire: the kept copy is in OMA_ARCHIVE
+if [ -z "$SHOW" ] || [[ $SHOW == *complete* ]]; then
+    for arun in "$ROOT"/archived/*/*/*; do
+        [ -d "$arun" ] || continue
+        rel=${arun#"$ROOT"/archived/}
+        code=$(sed -n 's/^| OMA genome code | \(.*\) |$/\1/p' "${OMA_ARCHIVE:-/nonexistent}/$rel/README.md" 2>/dev/null)
+        if [ -s "${OMA_ARCHIVE:-/nonexistent}/$rel/README.md" ]; then
+            printf "%-8s ${BLD}%s${RST}  => ${GRN}ARCHIVED${RST} (copy: %s; run folder: archived/%s)\n\n" "${code:-?}" "$rel" "$OMA_ARCHIVE/$rel" "$rel"
+        else
+            printf "%-8s ${BLD}%s${RST}  => ${RED}ARCHIVED, but no copy in OMA_ARCHIVE${RST} (run folder: archived/%s)\n\n" "?" "$rel" "$rel"
+        fi
+    done
+fi
 
 echo "================ Summary: steps to launch / check ================"
 if [ ${#TODO[@]} -eq 0 ]; then

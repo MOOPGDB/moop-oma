@@ -3,11 +3,18 @@
 # keeping what MOOP reads plus the per-group FASTA folders, and writes a README.md per run.
 # Nothing in the run folder is changed or deleted.
 #
-#   bash archive_oma_runs.sh <organism>/<genome>/<geneset> [DEST_REL]
+#   bash archive_oma_runs.sh [-c oma.conf] <organism>/<genome>/<geneset> [DEST_REL]
 #   bash archive_oma_runs.sh -f LIST          LIST: "<organism>/<genome>/<geneset> [DEST_REL]" per line
 #   bash archive_oma_runs.sh --all            every finished run under OMA_V2 + the templates' reference runs
 #
 # DEST_REL  path under OMA_ARCHIVE when it differs from the run's (e.g. a gene set renamed after the run).
+#
+#   bash archive_oma_runs.sh --retire --all | -f LIST | <run> [DEST_REL]
+# --retire: after a run's copy is done and checked (its README.md exists), move the run folder to
+# OMA_V2/archived/<organism>/<genome>/<geneset> (same filesystem: a rename, instant). Needs
+# PIPELINE_READS_OMA_ARCHIVE=yes in oma.conf -- set it only once the MOOP pipeline reads OMA from
+# OMA_ARCHIVE, or builds stop finding their OMA runs. Not done for runs with jobs in the queue, or for the
+# templates' reference runs (they stay with their template).
 #
 # Per run, in OMA_ARCHIVE/<DEST_REL>/:
 #   Output/                 all of the run's Output/, except the two FASTA folders, which become
@@ -22,8 +29,8 @@
 set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
-[ -r "$OMA_CONF" ] || { echo "ERROR: no settings file $OMA_CONF (copy oma.conf.example to oma.conf)" >&2; exit 1; }
+# settings: -c/--conf FILE, else ./oma.conf (lib/conf.sh)
+source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CONF=$CONF
 # shellcheck disable=SC1090
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
@@ -31,7 +38,15 @@ OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
 MOOP_OMA_VERSION=$(git -C "$HERE" describe --always --dirty 2>/dev/null || echo unknown)
 FASTA_DIRS=(HOGFasta OrthologousGroupsFasta)
 
-usage() { sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+
+RETIRE=
+if [ "${1:-}" = --retire ]; then
+  RETIRE=1; shift
+  [ "${PIPELINE_READS_OMA_ARCHIVE:-}" = yes ] || {
+    echo "ERROR: --retire needs PIPELINE_READS_OMA_ARCHIVE=yes in $OMA_CONF (the MOOP pipeline must read OMA from" >&2
+    echo "       $OMA_ARCHIVE first; it reads run folders under $OMA_V2 until then)" >&2; exit 1; }
+fi
 
 ## ENTRIES: "src_abs dest_rel"
 ENTRIES=()
@@ -64,7 +79,7 @@ archive_one() {
   if [ -e "$dest/README.md" ] && [ -z "${FORCE:-}" ]; then echo "$rel: already archived, skipped"; return 0; fi
   if [ ! -e "$src/REFERENCE_GENOME.txt" ]; then
     if [ ! -s "$src/Output/HierarchicalGroups.orthoxml" ] || ! compgen -G "$src/mapGO/*.GO.tsv" > /dev/null; then
-      echo "$rel: SKIPPED, not finished (no Output/HierarchicalGroups.orthoxml or mapGO/*.GO.tsv)"; return 0
+      echo "$rel: SKIPPED, not finished (no Output/HierarchicalGroups.orthoxml or mapGO/*.GO.tsv)"; return 2
     fi
   fi
   rm -f "$dest/README.md"
@@ -175,13 +190,31 @@ write_readme() {
   } > "$dest/README.md"
 }
 
+## move a run folder whose copy is done into OMA_V2/archived/ (same path below it)
+retire_one() {
+  local src=$1 rel=$2 src_rel target
+  [ -s "$OMA_ARCHIVE/$rel/README.md" ] || { echo "$rel: NOT RETIRED, no checked copy (README.md) in $OMA_ARCHIVE"; return 1; }
+  case $src in "$OMA_V2"/*) ;; *) echo "$rel: not retired (reference run stays with its template)"; return 0 ;; esac
+  src_rel=${src#"$OMA_V2"/}
+  if squeue -u "$USER" -h -o '%Z' 2>/dev/null | grep -qxF "$(cd -P "$src" && pwd)"; then
+    echo "$rel: NOT RETIRED, jobs in the queue run in $src"; return 1
+  fi
+  target=$OMA_V2/archived/$src_rel
+  [ -e "$target" ] && { echo "$rel: NOT RETIRED, $target exists"; return 1; }
+  mkdir -p "$(dirname "$target")" && mv "$src" "$target" || { echo "$rel: FAILED, mv to $target"; return 1; }
+  echo "$rel: run folder moved to archived/$src_rel"
+}
+
 ## in a Slurm array, task i of n takes runs i, i+n, i+2n, ...
 TASK=${SLURM_ARRAY_TASK_ID:-1}; NTASKS=${SLURM_ARRAY_TASK_COUNT:-1}
 n_ok=0; failed=(); i=0
 for entry in "${ENTRIES[@]}"; do
   i=$((i+1)); [ $(( (i-1) % NTASKS )) -eq $((TASK-1)) ] || continue
   read -r src rel <<< "$entry"
-  if archive_one "$src" "$rel"; then n_ok=$((n_ok+1)); else failed+=("$rel"); fi
+  archive_one "$src" "$rel"; rc=$?
+  if [ $rc -eq 1 ]; then failed+=("$rel"); continue; fi
+  n_ok=$((n_ok+1))
+  if [ -n "$RETIRE" ] && [ $rc -eq 0 ]; then retire_one "$src" "$rel" || failed+=("$rel (retire)"); fi
 done
 echo "== done (task $TASK of $NTASKS): $n_ok archived or skipped, ${#failed[@]} failed"
 [ ${#failed[@]} -eq 0 ] || printf '   %s\n' "${failed[@]}"

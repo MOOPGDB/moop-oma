@@ -4,8 +4,8 @@
 # run make_oma_db_files.pl (DB/<PREFIX>.fa, .splice, species tree), then check its summary.
 # Nothing is submitted.
 #
-#   bash setup_oma_runs.sh <organism>/<genome>/<geneset> [PREFIX [LINEAGE]]
-#   bash setup_oma_runs.sh -f LIST          LIST: one gene set per line, "<organism>/<genome>/<geneset> [PREFIX [LINEAGE]]"
+#   bash setup_oma_runs.sh [-c oma.conf] <organism>/<genome>/<geneset> [PREFIX [LINEAGE]]
+#   bash setup_oma_runs.sh [-c oma.conf] -f LIST          LIST: one gene set per line, "<organism>/<genome>/<geneset> [PREFIX [LINEAGE]]"
 #                                           (blank lines and # comments skipped)
 #
 # PREFIX   OMA genome code; default: first 3 letters of the genus + first 3 of the species, upper case
@@ -13,12 +13,12 @@
 # LINEAGE  a species_trees.tsv lineage, only to override the NCBI taxonomy lookup.
 #
 # A run dir that already has parameters.drw is left alone. Output also goes to
-# $OMA_TEMPLATES/setup_oma_runs.<date>.log. Paths come from oma.conf (see oma.conf.example).
+# $OMA_TEMPLATES/setup_oma_runs.<date>.log. Paths: -c FILE or ./oma.conf (see oma.conf.example).
 set -uo pipefail
 
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-OMA_CONF=${OMA_CONF:-$HERE/oma.conf}
-[ -r "$OMA_CONF" ] || { echo "ERROR: no settings file $OMA_CONF (copy oma.conf.example to oma.conf)" >&2; exit 1; }
+# settings: -c/--conf FILE, else ./oma.conf (lib/conf.sh)
+source "$HERE/lib/conf.sh"; find_conf oma.conf "$@"; set -- "${ARGS[@]}"; OMA_CONF=$CONF
 # shellcheck disable=SC1090
 source "$OMA_CONF"
 OMA_TEMPLATES=${OMA_TEMPLATES:-$OMA_V2/OMA_TEMPLATE_RUNS}
@@ -85,6 +85,9 @@ setup_one() {
   if [ -e "$run/parameters.drw" ]; then
     echo "$geneset: already set up, left alone"; return
   fi
+  if [ -e "$OMA_V2/archived/$geneset" ] || [ -s "${OMA_ARCHIVE:-/nonexistent}/$geneset/README.md" ]; then
+    echo "$geneset: already run (archived: $OMA_V2/archived/$geneset, copy: ${OMA_ARCHIVE:-?}/$geneset), left alone"; return
+  fi
 
   echo "$(date '+%H:%M') $geneset ($prefix): copying the template"
   mkdir -p "$run" && cp -r "$TEMPLATE"/* "$run/" && mkdir -p "$run/slurm" \
@@ -93,7 +96,7 @@ setup_one() {
   ## the template holds the OMA download + reference genomes; our edits are versioned here
   install_run_files "$run" || { echo "  COPY OF run/ FILES FAILED"; return; }
 
-  ( cd "$run" && OMA_CONF=$OMA_CONF perl "$HERE/make_oma_db_files.pl" "$prefix" $lineage > make_oma_db_files.log 2>&1 )
+  ( cd "$run" && perl "$HERE/make_oma_db_files.pl" --conf "$OMA_CONF" "$prefix" $lineage > make_oma_db_files.log 2>&1 )
   local rc=$?
   sed 's/^/  /' "$run/make_oma_db_files.log"
   if [ $rc -ne 0 ]; then
