@@ -36,5 +36,15 @@ When part 3 is done, in the run folder:
 cd mapGO && ./get_OMA_GO_terms.sh <PREFIX>
 ```
 
+## Keep the finished runs
+
+```bash
+bash submit_archive_oma_runs.sh --all     # Slurm array; or: bash archive_oma_runs.sh <organism>/<genome>/<gene set>
+```
+
+Copies each finished run to `OMA_ARCHIVE` (oma.conf): `Output/` (the two per-group FASTA folders packed as `.tar.gz`),
+`DB/`, `parameters.drw`, `README.exportedAllAll`, `REFERENCE_GENOME.txt`, `mapGO/` GO files, the job scripts and logs,
+and a `README.md` (source folder, OMA version, template, species tree, dates, job ids). The run folder is not changed.
+
 Step by step: `HOWTO_NEW_SPECIES.md`. Reference set and species trees: `METHODS.md`.
 How OMA output becomes gene names: `OMA_SET_AND_NAMING.md`.
