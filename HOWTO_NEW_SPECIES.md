@@ -13,7 +13,9 @@ Paths below:
   `-c FILE`, else `./oma.conf` in the folder you run them from (the OMA_v2 folder; copy `oma.conf.example`).
 - `OMA_v2`   = the run folders (`OMA_V2` in oma.conf)
 - `GENOMES`  = the genome datastore (`GENOMES` in oma.conf)
-- `TEMPLATE` = `$OMA_v2/OMA_TEMPLATE_RUNS/BRAFL_CALMI_CAPTE_DROME_HUMAN_LEPOC_LOTGI_MONBE_MOUSE_NEMVE/OMA.2.7.0`
+- `TEMPLATE` = `$OMA_TEMPLATES/$DEFAULT_TEMPLATE/OMA.2.7.0` (both set in oma.conf; the default
+  template is `BRAFL_CALMI_CAPTE_DROME_HUMAN_LEPOC_LOTGI_MONBE_MOUSE_NEMVE`). No script downloads
+  it: to build one, see [Building a template](#building-a-template) at the end.
 - `PREFIX`   = the OMA code for the target, e.g. `CONKUS`: letters and digits only, and not a
   reference code (`BRAFL CALMI CAPTE DROME HUMAN LEPOC LOTGI MONBE MOUSE NEMVE`). It becomes
   `DB/<PREFIX>.fa` and the target's name in every OMA output.
@@ -190,3 +192,50 @@ $SCRIPTS/oma_status_check.sh       # all runs
 $SCRIPTS/oma_status_check.sh -w    # runs waiting for a step to be launched
 $SCRIPTS/oma_status_check.sh -n    # skip oma-status (faster)
 ```
+
+## Building a template
+
+A template is the OMA standalone download plus a fixed set of reference genomes and their
+precomputed all-against-all. Build one once per reference set; every run copies it. The repo does
+not download it, because the OMA browser builds each export to order.
+
+1. **Export from the OMA browser.** Go to <https://omabrowser.org/oma/export/>. Search for each
+   reference species and click "select species" until all of them are listed (for the default
+   set: the 10 codes in `DEFAULT_TEMPLATE`), then click download. The export goes into a queue;
+   the page keeps updating with its status. It can take 5 minutes or more than a day. When it
+   is done, the page gives a link to the tarball, `AllAll-<hash>.tgz`. It contains OMA
+   standalone (`OMA.2.7.0/`), the genomes in `DB/` and their all-against-all in `Cache/AllAll`.
+2. **Unpack it into the templates folder.** Name the folder after the species codes in
+   alphabetical order, and keep the tarball next to it:
+   ```bash
+   T=$OMA_TEMPLATES/BRAFL_CALMI_CAPTE_DROME_HUMAN_LEPOC_LOTGI_MONBE_MOUSE_NEMVE
+   mkdir -p $T
+   cp AllAll-<hash>.tgz $T/
+   cd $T
+   tar -xzf AllAll-<hash>.tgz
+   ```
+   `OMA.2.7.0/README.exportedAllAll` lists the genomes and their source releases. Record them
+   in METHODS.md §1.
+3. **Label it.** Add this block to the end of `OMA.2.7.0/README.exportedAllAll`. It is
+   copied into every run, so `oma_status_check.sh` can show which template a run used:
+   ```text
+   # ---- SBGENOMES OMA_v2 template ----
+   OMA template: <folder name>
+   AllAll export: AllAll-<hash>.tgz
+   Template status: default template since <date>
+   ```
+4. **Species tree.** `species_trees.tsv` must have the backbone tree for these species (the
+   newick line after `Reference backbone`) and a placement row for each target lineage
+   (METHODS.md §2). A new reference set needs a new backbone and new rows.
+5. **Reference run.** Gene sets that are themselves a reference genome use this run instead
+   of their own run:
+   ```bash
+   bash $SCRIPTS/make_reference_run.sh -c oma.conf $T
+   cd $T/reference_run
+   sbatch oma-part1.sh
+   # when part 1 has finished:
+   sbatch oma-part3.sh
+   ```
+   Part 2 is not needed: the export already covers every reference pair.
+6. **Make it the default.** Set `DEFAULT_TEMPLATE=<folder name>` in oma.conf. Runs already
+   made from an older template keep their copy, so they are not affected.

@@ -24,7 +24,9 @@ moop-pipeline builds each gene set (`organism.sqlite` and its files) and ships i
 ## Requirements
 
 - OMA standalone 2.7.0, and a template run folder (the OMA download plus the reference genomes
-  and their precomputed all-against-all).
+  and their precomputed all-against-all), set by `OMA_TEMPLATES` and `DEFAULT_TEMPLATE` in
+  oma.conf. It is an export from the OMA browser, not downloaded by any script here; see
+  [Building a template](HOWTO_NEW_SPECIES.md#building-a-template).
 - A genome datastore: `<organism>/<genome>/<gene set>/` with `protein.aa.fa`, `protein2gene.txt`
   and `metadata.yaml` (with `ncbi-taxon-id`).
 - NCBI taxonomy dump (`nodes.dmp`, `names.dmp`).

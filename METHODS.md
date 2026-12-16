@@ -17,6 +17,17 @@ Template: `BRAFL_CALMI_CAPTE_DROME_HUMAN_LEPOC_LOTGI_MONBE_MOUSE_NEMVE/OMA.2.7.0
 single OMA browser export, so the genomes and the precomputed all-against-all in `Cache/AllAll`
 (55 pairs) come from one consistent release.
 
+**Why these 10:** the set is built around human, because human gene names are what we name
+proteins after and human, mouse and fly carry most of the curated GO. The other species were
+chosen so that every datastore organism has a reference close to it, from sponges and cnidarians
+to planarians, molluscs, lampreys, fish and bats. They also mark the major splits on the way
+from each target to human (animals, bilaterians, protostomes vs deuterostomes, chordates, jawed
+vertebrates, bony fish), so the HOGs at those levels separate true orthologs from older
+paralogs. Where possible, slow-evolving species were picked over fast-evolving ones (LOTGI and
+CAPTE rather than a flatworm; BRAFL; NEMVE), and gar (LEPOC) was picked because it diverged
+before the teleost genome duplication. The set is kept small because every run compares the target
+against every reference.
+
 | Code | Species | Group | Source release | Proteins | Why it is in the set |
 |---|---|---|---|---:|---|
 | `HUMAN` | *Homo sapiens* | Mammalia | Ensembl 102, GRCh38 | 103,200 | The naming anchor; most curated GO |
