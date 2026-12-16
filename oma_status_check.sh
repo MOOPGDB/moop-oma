@@ -65,7 +65,7 @@ while getopts "nfpwd" opt; do
 done
 shift $((OPTIND - 1))
 
-# pwd -P: resolve symlinks (e.g. ~/sciproj -> /n/sci) so run dirs match squeue's working dirs
+# pwd -P: resolve symlinks (e.g. a link in your home folder to the project share) so run dirs match squeue's working dirs
 ROOT=$(cd "${1:-$OMA_V2}" && pwd -P)
 TEMPLATE_DIR=$(cd "$OMA_TEMPLATES" && pwd -P)
 TEMPLATE_NAME=$(basename "$TEMPLATE_DIR")

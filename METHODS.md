@@ -41,8 +41,8 @@ transfer by improving the **orthology**, not by adding annotations.
 **Data caveats:**
 - HUMAN is Ensembl 102 (2020), and its FASTA headers carry the description and HGNC ID
   (e.g. `HGNC:20773`) but no gene symbol. Look the HGNC ID up in the current HGNC table to get
-  today's symbol and name, e.g. `TUBB8`, "tubulin beta 8 class VIII". The table is
-  `/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/moop/hgnc/` (`hgnc_complete_set.txt`, plus
+  today's symbol and name, e.g. `TUBB8`, "tubulin beta 8 class VIII". The table is moop-pipeline's
+  `$REFERENCE_DATA/hgnc/` (`hgnc_complete_set.txt`, plus
   `withdrawn.txt` for merged or withdrawn IDs). Of the 19,809 HGNC IDs in HUMAN, 12 have been
   withdrawn or merged and 367 have had a symbol change since Ensembl 102 (as of Sep 2026).
 - LEPOC is a 2013 annotation with few isoforms. A gene missing from it can look like a loss
@@ -97,7 +97,7 @@ Newick: `(MONBE,(NEMVE,((DROME,(LOTGI,CAPTE)),(BRAFL,(CALMI,(LEPOC,(HUMAN,MOUSE)
 
 ### Where the target goes (`species_trees.tsv`)
 `make_oma_db_files.pl` reads the target's `ncbi-taxon-id` from the datastore `metadata.yaml`,
-walks up the NCBI taxonomy (`/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/moop/ncbi_taxonomy/`, shared with the moop pipeline) and uses the most specific matching row.
+walks up the NCBI taxonomy (`TAXONOMY_DIR` in oma.conf, shared with the moop pipeline) and uses the most specific matching row.
 
 | Lineage | NCBI taxa | Target placement | Datastore gene sets (Sep 2026) |
 |---|---|---|---:|

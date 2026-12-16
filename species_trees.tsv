@@ -3,7 +3,7 @@
 # one row per target lineage; TARGET is replaced by the target's OMA prefix.
 #
 # make_oma_db_files.pl looks up the target's ncbi-taxon-id (datastore metadata.yaml) in
-# /n/sci/SCI-004223-SBGENOMES/dev/smr_dev/moop/ncbi_taxonomy/, walks up its NCBI lineage, and uses the first (most specific) row whose
+# the NCBI taxonomy (TAXONOMY_DIR in oma.conf), walks up its NCBI lineage, and uses the first (most specific) row whose
 # taxid is an ancestor. Rows are matched by taxid only; their order here does not matter.
 #
 # Reference backbone (rooted on the choanoflagellate MONBE):

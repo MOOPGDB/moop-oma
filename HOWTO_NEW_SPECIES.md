@@ -11,8 +11,8 @@ Paths below:
 
 - `SCRIPTS`  = this repository (moop-oma). Its scripts read their paths from
   `-c FILE`, else `./oma.conf` in the folder you run them from (the OMA_v2 folder; copy `oma.conf.example`).
-- `OMA_v2`   = `/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/OMA_v2` (the run folders; `OMA_V2` in oma.conf)
-- `GENOMES`  = `/n/sci/SCI-004223-SBGENOMES/genomes/v2` (the datastore)
+- `OMA_v2`   = the run folders (`OMA_V2` in oma.conf)
+- `GENOMES`  = the genome datastore (`GENOMES` in oma.conf)
 - `TEMPLATE` = `$OMA_v2/OMA_TEMPLATE_RUNS/BRAFL_CALMI_CAPTE_DROME_HUMAN_LEPOC_LOTGI_MONBE_MOUSE_NEMVE/OMA.2.7.0`
 - `PREFIX`   = the OMA code for the target, e.g. `CONKUS`: letters and digits only, and not a
   reference code (`BRAFL CALMI CAPTE DROME HUMAN LEPOC LOTGI MONBE MOUSE NEMVE`). It becomes
