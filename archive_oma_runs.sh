@@ -194,7 +194,10 @@ write_readme() {
 retire_one() {
   local src=$1 rel=$2 src_rel target
   [ -s "$OMA_ARCHIVE/$rel/README.md" ] || { echo "$rel: NOT RETIRED, no checked copy (README.md) in $OMA_ARCHIVE"; return 1; }
-  case $src in "$OMA_V2"/*) ;; *) echo "$rel: not retired (reference run stays with its template)"; return 0 ;; esac
+  ## templates' reference runs stay with their template; OMA_TEMPLATES is usually inside OMA_V2, so test it first
+  case $src in "$OMA_TEMPLATES"/*) echo "$rel: not retired (reference run stays with its template)"; return 0 ;; esac
+  [[ $rel == reference_runs/* ]] && { echo "$rel: not retired (reference run stays with its template)"; return 0; }
+  case $src in "$OMA_V2"/*) ;; *) echo "$rel: not retired (not under $OMA_V2)"; return 0 ;; esac
   src_rel=${src#"$OMA_V2"/}
   if squeue -u "$USER" -h -o '%Z' 2>/dev/null | grep -qxF "$(cd -P "$src" && pwd)"; then
     echo "$rel: NOT RETIRED, jobs in the queue run in $src"; return 1
