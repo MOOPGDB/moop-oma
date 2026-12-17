@@ -5,7 +5,7 @@ title: "moop-oma: OMA orthology runs for MOOP"
 abstract: >-
   Runs OMA standalone for a gene set against a fixed set of reference
   genomes; the output gives MOOP its human orthologs (for gene names) and GO
-  terms. Part of MOOP, the Multi-Organism Omics Platform.
+  terms. Part of MOOP (Many Organisms One Platform).
 authors:
   - given-names: "Sofia M. C."
     family-names: Robb
