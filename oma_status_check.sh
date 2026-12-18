@@ -382,8 +382,11 @@ while IFS= read -r run; do
             next="cd $rel && sbatch oma-part3.sh   (reference run: skip part2)"
         elif [ $is_reference_run -eq 1 ] && [ -n "$p1_run_ids" ]; then
             next="cd $rel && sbatch --dependency=afterok:$p1_run_ids oma-part3.sh   (reference run: skip part2)"
+        elif { [ $p3_ok -eq 1 ] || [ $p3_running -eq 1 ]; } && grep -qs 'part4(mapGO)' "$run/slurm/submitted.txt"; then
+            # submit_oma_runs.sh chained part 4 (GO mapping) after part 3: nothing to launch by hand
+            next="GO mapping is chained as part 4 (see $rel/slurm/oma4.*.out; if it failed: cd $rel && sbatch oma-part4-mapGO.sh)"
         elif [ $p3_ok -eq 1 ] || [ $p3_running -eq 1 ]; then
-            next="cd $rel/mapGO && ./get_OMA_GO_terms.sh ${prefix:-<PREFIX>}"
+            next="cd $rel && sbatch oma-part4-mapGO.sh   (or: cd $rel/mapGO && ./get_OMA_GO_terms.sh ${prefix:-<PREFIX>})"
             [ $p3_ok -eq 0 ] && next="$next   (after part3 finishes)"
         elif [ $p2_ok -eq 1 ]; then
             next="cd $rel && sbatch oma-part3.sh"

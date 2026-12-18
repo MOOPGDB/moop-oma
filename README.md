@@ -48,15 +48,13 @@ Every script takes `-c FILE` (or `--conf FILE`); without it, it reads `./oma.con
 
 ```bash
 bash setup_oma_runs.sh <organism>/<genome>/<gene set>     # or: -f list.tsv
-bash submit_oma_runs.sh <organism>/<genome>/<gene set>    # parts 1 -> 2 -> 3, chained
+bash submit_oma_runs.sh <organism>/<genome>/<gene set>    # parts 1 -> 2 -> 3 -> 4 (GO mapping), chained
 bash oma_status_check.sh                                  # progress and next step of every run
 ```
 
-When part 3 is done, in the run folder:
-
-```bash
-cd mapGO && ./get_OMA_GO_terms.sh <PREFIX>
-```
+Part 4 (`oma-part4-mapGO.sh`) maps GO terms when part 3 has finished: `mapGO/<PREFIX>.GO.tsv` and `mapGO/go.tsv`.
+To run it by hand (e.g. after a failure), in the run folder: `sbatch oma-part4-mapGO.sh` (or
+`cd mapGO && ./get_OMA_GO_terms.sh <PREFIX>`). Its job name is `OMA_MAPGO_JOB_NAME` in oma.conf (default `oma4`).
 
 ## Keep the finished runs
 

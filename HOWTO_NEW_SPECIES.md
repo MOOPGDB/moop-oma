@@ -176,7 +176,12 @@ Log: `slurm/oma3.<jobid>.out`.
 
 ## 7. Map GO terms
 
+`submit_oma_runs.sh` chains this as part 4 (`oma-part4-mapGO.sh`, afterok part 3), so it runs by itself.
+By hand (a run submitted without it, or after a failure), in the run folder:
+
 ```bash
+sbatch oma-part4-mapGO.sh          # finds the PREFIX in make_oma_db_files.log
+# or directly:
 cd mapGO
 ./get_OMA_GO_terms.sh CONKUS
 ```

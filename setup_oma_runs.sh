@@ -110,9 +110,7 @@ setup_one() {
   echo "  proteins: $n_in in protein.aa.fa, $n_out in DB/$prefix.fa"
   grep -q '^SpeciesTree :=' "$run/parameters.drw" || echo "  WARNING: no active SpeciesTree line in parameters.drw"
 
-  local part2
-  part2=$(cd "$run" && ls oma-part2*.sh 2>/dev/null | head -1)
-  SUBMIT+=("cd $run && j1=\$(sbatch --parsable oma-part1.sh) && j2=\$(sbatch --parsable --dependency=afterok:\$j1 $part2) && sbatch --dependency=afterok:\$j2 oma-part3.sh")
+  SUBMIT+=("$geneset")   # set up and ready: submit_oma_runs.sh takes these
 }
 
 {
@@ -123,8 +121,12 @@ setup_one() {
 
   if [ ${#SUBMIT[@]} -gt 0 ]; then
     echo
-    echo "Check the lineage and protein counts above. Then submit each run (part 1 -> 2 -> 3 chained):"
-    printf '%s\n' "${SUBMIT[@]}"
-    echo "Afterwards: cd <run>/mapGO && ./get_OMA_GO_terms.sh <PREFIX>   (HOWTO step 7)"
+    echo "Check the lineage and protein counts above. Then submit (parts 1 -> 2 -> 3 -> 4 = GO mapping, chained):"
+    echo "  bash $HERE/submit_oma_runs.sh -c $OMA_CONF \\"
+    # one gene set per line, joined with " \" so the command pastes whole
+    last=$(( ${#SUBMIT[@]} - 1 ))
+    for i in "${!SUBMIT[@]}"; do
+      if [ "$i" -lt "$last" ]; then echo "    ${SUBMIT[$i]} \\"; else echo "    ${SUBMIT[$i]}"; fi
+    done
   fi
 } 2>&1 | tee -a "$LOG"

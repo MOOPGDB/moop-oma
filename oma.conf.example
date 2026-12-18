@@ -21,3 +21,7 @@ OMA_ARCHIVE=/path/to/moop/annotations/oma
 # Set to yes ONLY once the MOOP pipeline reads OMA from OMA_ARCHIVE; archive_oma_runs.sh --retire
 # then moves copied run folders to OMA_V2/archived/
 PIPELINE_READS_OMA_ARCHIVE=no
+# Optional Slurm job names: the GO-mapping part 4 that submit_oma_runs.sh chains (default oma4),
+# and the archive array (submit_archive_oma_runs.sh, default oma_archive_<user>)
+#OMA_MAPGO_JOB_NAME=oma4
+#OMA_ARCHIVE_JOB_NAME=oma_archive_me

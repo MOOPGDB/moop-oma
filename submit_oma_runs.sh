@@ -1,6 +1,8 @@
 #!/usr/bin/bash
 # Submits OMA runs set up by setup_oma_runs.sh: part 1, then part 2 (afterok part 1), then part 3
-# (afterok part 2), per run. Takes the same list file (or paths on the command line).
+# (afterok part 2), then part 4 = GO mapping (afterok part 3; mapGO/<PREFIX>.GO.tsv), per run.
+# Takes the same list file (or paths on the command line). A run set up before part 4 existed gets
+# oma-part4-mapGO.sh copied in here. Part 4's job name: OMA_MAPGO_JOB_NAME in oma.conf (default oma4).
 #
 #   bash submit_oma_runs.sh [-c oma.conf] -f LIST
 #   bash submit_oma_runs.sh [-c oma.conf] <organism>/<genome>/<geneset> [...]
@@ -29,7 +31,7 @@ if [ "${1:-}" = -f ]; then
 elif [ -n "${1:-}" ] && [ "${1:0:1}" != - ]; then
   for arg in "$@"; do RUNS+=("${arg%/}"); done
 else
-  sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1
+  sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1
 fi
 [ ${#RUNS[@]} -gt 0 ] || { echo "ERROR: no runs given"; exit 1; }
 
@@ -48,12 +50,17 @@ fi
     part2=$(cd "$run" && ls oma-part2*.sh 2>/dev/null | head -1)
     [ -n "$part2" ] || { echo "$geneset: SKIPPED, no oma-part2*.sh"; continue; }
 
+    # part 4 (GO mapping): runs set up before it existed get it from the repo
+    [ -e "$run/oma-part4-mapGO.sh" ] || cp -p "$HERE/run/oma-part4-mapGO.sh" "$run/" \
+      || { echo "$geneset: SKIPPED, could not copy oma-part4-mapGO.sh"; continue; }
+
     cd "$run" || continue
     j1=$(sbatch --parsable oma-part1.sh) \
       && j2=$(sbatch --parsable --dependency=afterok:"$j1" "$part2") \
       && j3=$(sbatch --parsable --dependency=afterok:"$j2" oma-part3.sh) \
-      || { echo "$geneset: SUBMIT FAILED (part1=${j1:-} part2=${j2:-}); check squeue before retrying"; continue; }
-    echo "$(date '+%F %T') part1 $j1 part2 $j2 part3 $j3" >> slurm/submitted.txt
-    echo "$geneset: part1 $j1  part2 $j2  part3 $j3"
+      && j4=$(sbatch --parsable --dependency=afterok:"$j3" --job-name="${OMA_MAPGO_JOB_NAME:-oma4}" oma-part4-mapGO.sh) \
+      || { echo "$geneset: SUBMIT FAILED (part1=${j1:-} part2=${j2:-} part3=${j3:-}); check squeue before retrying"; continue; }
+    echo "$(date '+%F %T') part1 $j1 part2 $j2 part3 $j3 part4(mapGO) $j4" >> slurm/submitted.txt
+    echo "$geneset: part1 $j1  part2 $j2  part3 $j3  part4(mapGO) $j4"
   done
 } 2>&1 | tee -a "$LOG"
